@@ -4,8 +4,8 @@
 
 | | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| ANDRIANOMEMBOAVONJY Harena Irintsoa | | ETU | |
-| Étudiant B | | ETU | |
+| Étudiant A | ANDRIANOMEMBOAVONJY Harena Irintsoa | ETU004886 | harena027 |
+| Étudiant B | RABENJA Ainan'Itiana Kevin J | ETU005109 | kevinrabenja5363 |
 
 Adresse du dépôt public : 
 

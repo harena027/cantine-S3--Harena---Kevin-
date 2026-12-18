@@ -8,9 +8,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // R2 : vérifie le format AAAA-MM-JJ et transforme la chaîne en vraie date.
     // Cette vérification évite notamment que 2026-02-30 soit accepté.
     function dateValide(valeur) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(valeur)) return null;
+        // Le format doit être AAAA-MM-JJ : longueur 10,
+        // tirets aux positions 4 et 7.
+        if (valeur.length !== 10 || valeur[4] !== '-' || valeur[7] !== '-') return null;
 
-        const [annee, mois, jour] = valeur.split('-').map(Number);
+        const parties = valeur.split('-');
+        if (
+            parties.length !== 3 ||
+            parties[0].length !== 4 ||
+            parties[1].length !== 2 ||
+            parties[2].length !== 2
+        ) return null;
+
+        // Chaque partie doit contenir uniquement des chiffres.
+        const toutEstNumerique = parties.every((partie) =>
+            partie.length > 0 && [...partie].every((caractere) =>
+                caractere >= '0' && caractere <= '9'
+            )
+        );
+        if (!toutEstNumerique) return null;
+
+        const [annee, mois, jour] = parties.map(Number);
         const date = new Date(0);
         date.setUTCHours(0, 0, 0, 0);
         date.setUTCFullYear(annee, mois - 1, jour);
@@ -45,7 +63,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const menu = lire('menu');
 
         if (client.length < 1 || client.length > 40) return false;
-        if (!/^\d+$/.test(couvertsTexte)) return false;
+
+        // Une chaîne de couverts est valide seulement si elle contient
+        // au moins un chiffre et aucun autre caractère.
+        if (couvertsTexte.length === 0) return false;
+        for (const caractere of couvertsTexte) {
+            if (caractere < '0' || caractere > '9') return false;
+        }
 
         const couverts = Number(couvertsTexte);
         if (!Number.isInteger(couverts) || couverts < 1 || couverts > 50) return false;

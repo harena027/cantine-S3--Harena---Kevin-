@@ -38,7 +38,16 @@ Flight::route('POST /reserver', function () {
     $menu = (string) ($data['menu'] ?? '');
 
     // R1 · Saisies correctes : client, couverts et menu doivent être valides.
-    $couvertsValides = preg_match('/^\d+$/', $couvertsTexte) === 1;
+
+    // Teste chaque caractère : les couverts doivent être uniquement des chiffres.
+    $couvertsValides = $couvertsTexte !== '';
+    for ($i = 0; $i < strlen($couvertsTexte); $i++) {
+        $caractere = $couvertsTexte[$i];
+        if ($caractere < '0' || $caractere > '9') {
+            $couvertsValides = false;
+            break;
+        }
+    }
     $couverts = $couvertsValides ? (int) $couvertsTexte : 0;
 
     // Vérification dans la base : le code du menu doit exister.
@@ -46,7 +55,8 @@ Flight::route('POST /reserver', function () {
     $menuExiste->execute([$menu]);
 
     if (
-        mb_strlen($client, 'UTF-8') < 1 || mb_strlen($client, 'UTF-8') > 40 ||
+        // strlen compte ici le nombre de caractères simples du nom.
+        strlen($client) < 1 || strlen($client) > 40 ||
         !$couvertsValides || $couverts < 1 || $couverts > 50 ||
         !$menuExiste->fetchColumn()
     ) {
@@ -68,7 +78,16 @@ Flight::route('POST /reserver', function () {
     // R2 · transforme une chaîne AAAA-MM-JJ en date réelle.
     // createFromFormat et le formatage final détectent les dates impossibles.
     $dateValide = static function (string $texte): ?DateTimeImmutable {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $texte)) return null;
+        // Vérifie la longueur, les tirets aux positions 4 et 7,
+        // puis le fait que les 8 autres caractères soient des chiffres.
+        if (strlen($texte) !== 10 || $texte[4] !== '-' || $texte[7] !== '-') return null;
+
+        $chiffres = str_replace('-', '', $texte);
+        if (strlen($chiffres) !== 8) return null;
+        for ($i = 0; $i < strlen($chiffres); $i++) {
+            if ($chiffres[$i] < '0' || $chiffres[$i] > '9') return null;
+        }
+
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $texte);
         $erreurs = DateTimeImmutable::getLastErrors();
         if ($date === false || ($erreurs !== false && ($erreurs['warning_count'] || $erreurs['error_count']))) return null;
