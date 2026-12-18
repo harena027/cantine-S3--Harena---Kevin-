@@ -62,7 +62,7 @@ $dateJour = $dateJour ?? '2026-03-02';
         <label>Menu
             <select name="menu">
                 <?php foreach ($menus as $menu): ?>
-                    <option value="<?= $e($menu['code']) ?>" <?= ($saisie['menu'] ?? '') === $menu['code'] ? 'selected' : '' ?>>
+                    <option value="<?= $e($menu['code']) ?>" data-prix="<?= $e($menu['prix']) ?>" <?= ($saisie['menu'] ?? '') === $menu['code'] ? 'selected' : '' ?>>
                         <?= $e($menu['libelle']) ?> (<?= $ariary($menu['prix']) ?>)
                     </option>
                 <?php endforeach; ?>
@@ -77,6 +77,8 @@ $dateJour = $dateJour ?? '2026-03-02';
         <label>Dernier jour (AAAA-MM-JJ)
             <input type="text" name="date_fin" value="<?= $e($saisie['date_fin'] ?? '') ?>" placeholder="2026-04-10">
         </label>
+        <input type="hidden" name="montant" value="">
+        <input type="hidden" name="montant_affiche" value="">
         <label>Date du jour (paramètre de test)
             <input type="text" name="date_jour" value="<?= $e($dateJour) ?>">
         </label>

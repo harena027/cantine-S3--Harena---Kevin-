@@ -127,6 +127,34 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
+    // R5, R6 et R7 : calcul du montant avant l'envoi du formulaire.
+    function calculerMontant() {
+        const debut = dateValide(lire('date_debut').trim());
+        const fin = dateValide(lire('date_fin').trim());
+        const dateJour = dateValide(lire('date_jour').trim());
+        const couverts = Number(lire('couverts').trim());
+        const prixMenu = Number(form.elements.menu.selectedOptions[0]?.dataset.prix);
+        if (!debut || !fin || !dateJour || !Number.isSafeInteger(prixMenu)) return null;
+
+        const jours = (fin.getTime() - debut.getTime()) / 86400000 + 1;
+        const repas = couverts * jours;
+
+        // R5 : prix de base, puis majoration express de 10 % entre 2 et 4 jours.
+        let montant = repas * prixMenu;
+        const ecart = (debut.getTime() - dateJour.getTime()) / 86400000;
+        if (ecart >= 2 && ecart <= 4) {
+            montant += montant * 10 / 100;
+        }
+
+        // R6 : remise de 10 % à partir de 100 repas.
+        if (repas >= 100) {
+            montant -= montant * 10 / 100;
+        }
+
+        // R7 : arrondi à la centaine d'Ariary supérieure.
+        return Math.ceil(montant / 100) * 100;
+    }
+
     // L'ordre est important : R1 est testé avant R2, puis R3 et R4.
     // Dès qu'une règle échoue, preventDefault() bloque l'envoi.
     form.addEventListener('submit', (event) => {
@@ -151,6 +179,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!validerR4()) {
             event.preventDefault();
             afficherErreur('Refusé — R4');
+            return;
         }
+
+        const montant = calculerMontant();
+        if (!Number.isSafeInteger(montant) || montant <= 0) {
+            event.preventDefault();
+            afficherErreur('Refusé — R5, R6, R7');
+            return;
+        }
+
+        form.elements.montant.value = String(montant);
+        form.elements.montant_affiche.value = new Intl.NumberFormat('fr-FR').format(montant);
     });
 });
