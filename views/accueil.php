@@ -116,5 +116,6 @@ $dateJour = $dateJour ?? '2026-03-02';
             <?php endforeach; ?>
         </tbody>
     </table>
+    <script src="/app.js"></script>
 </body>
 </html>

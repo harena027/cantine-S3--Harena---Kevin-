@@ -22,20 +22,78 @@ Flight::route('GET /', function () {
     ]);
 });
 
+Flight::route('GET /app.js', function () {
+    header('Content-Type: application/javascript; charset=UTF-8');
+    readfile(__DIR__ . '/../views/app.js');
+});
+
 // Vos routes sont à ajouter ici, avant Flight::start() (voir ENONCE.md).
 Flight::route('POST /reserver', function () {
+    // Les valeurs reçues sont nettoyées ou converties avant les contrôles.
     $data = Flight::request()->data;
     $pdo = Database::connexion();
-    $st=$pdo->prepare('INSERT INTO reservations (client, menu, couverts, date_debut, date_fin,date_reservation) VALUES (?, ?, ?, ?,?,?)');
-    $st->execute([
-        $data['client'],
-        $data['menu'],
-        $data['couverts'],
-        $data['date_debut'],
-        $data['date_fin'],
-        $data['date_jour']
-    ]);
-    Flight::redirect('/');
 
+    $client = trim((string) ($data['client'] ?? ''));
+    $couvertsTexte = trim((string) ($data['couverts'] ?? ''));
+    $menu = (string) ($data['menu'] ?? '');
+
+    // R1 · Saisies correctes : client, couverts et menu doivent être valides.
+    $couvertsValides = preg_match('/^\d+$/', $couvertsTexte) === 1;
+    $couverts = $couvertsValides ? (int) $couvertsTexte : 0;
+
+    // Vérification dans la base : le code du menu doit exister.
+    $menuExiste = $pdo->prepare('SELECT 1 FROM menus WHERE code = ?');
+    $menuExiste->execute([$menu]);
+
+    if (
+        mb_strlen($client, 'UTF-8') < 1 || mb_strlen($client, 'UTF-8') > 40 ||
+        !$couvertsValides || $couverts < 1 || $couverts > 50 ||
+        !$menuExiste->fetchColumn()
+    ) {
+        // Réaffichage avec les données saisies et uniquement l'erreur R1.
+        Flight::render('accueil', [
+            'reservations' => $pdo->query('SELECT * FROM reservations ORDER BY date_debut, id')->fetchAll(),
+            'menus' => $pdo->query('SELECT code, libelle, prix FROM menus ORDER BY prix')->fetchAll(),
+            'message' => 'Refusé — R1',
+            'type' => 'erreur',
+            'saisie' => $data,
+            'dateJour' => (string) ($data['date_jour'] ?? '2026-03-02'),
+        ]);
+        return;
+    }
+
+    $debutTexte = (string) ($data['date_debut'] ?? '');
+    $finTexte = (string) ($data['date_fin'] ?? '');
+
+    // R2 · transforme une chaîne AAAA-MM-JJ en date réelle.
+    // createFromFormat et le formatage final détectent les dates impossibles.
+    $dateValide = static function (string $texte): ?DateTimeImmutable {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $texte)) return null;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $texte);
+        $erreurs = DateTimeImmutable::getLastErrors();
+        if ($date === false || ($erreurs !== false && ($erreurs['warning_count'] || $erreurs['error_count']))) return null;
+        return $date->format('Y-m-d') === $texte ? $date : null;
+    };
+
+    $debut = $dateValide($debutTexte);
+    $fin = $dateValide($finTexte);
+
+    // R2 · fin après début, puis durée maximale de cinq jours inclus.
+    if (!$debut || !$fin || $fin < $debut || $debut->diff($fin)->days + 1 > 5) {
+        Flight::render('accueil', [
+            'reservations' => $pdo->query('SELECT * FROM reservations ORDER BY date_debut, id')->fetchAll(),
+            'menus' => $pdo->query('SELECT code, libelle, prix FROM menus ORDER BY prix')->fetchAll(),
+            'message' => 'Refusé — R2',
+            'type' => 'erreur',
+            'saisie' => $data,
+            'dateJour' => (string) ($data['date_jour'] ?? '2026-03-02'),
+        ]);
+        return;
+    }
+
+    // Les données sont maintenant acceptées par R1 puis R2.
+    $st = $pdo->prepare('INSERT INTO reservations (client, menu, couverts, date_debut, date_fin, date_reservation) VALUES (?, ?, ?, ?, ?, ?)');
+    $st->execute([$client, $menu, $couverts, $debutTexte, $finTexte, (string) ($data['date_jour'] ?? '')]);
+    Flight::redirect('/');
 });
 Flight::start();
