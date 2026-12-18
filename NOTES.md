@@ -2,18 +2,18 @@
 
 ## Le binôme
 
-| | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
+| | Nom et prenom | Numero d'etudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| Étudiant A | ANDRIANOMEMBOAVONJY Harena Irintsoa | ETU004886 | harena027 |
-| Étudiant B | RABENJA Ainan'Itiana Kevin J | ETU005109 | kevinrabenja5363 |
+| etudiant A | ANDRIANOMEMBOAVONJY Harena Irintsoa | ETU004886 | harena027 |
+| etudiant B | RABENJA Ainan'Itiana Kevin J | ETU005109 | kevinrabenja5363 |
 
-Adresse du dépôt public : 
+Adresse du depôt public : 
 
 ---
 
-## Aide-mémoire
+## Aide-memoire
 
-### Flight : lire un formulaire et réafficher la page
+### Flight : lire un formulaire et reafficher la page
 
 ```php
 Flight::route('POST /reserver', function () {
@@ -23,7 +23,7 @@ Flight::route('POST /reserver', function () {
     // ... contrôles, enregistrement ...
 
     Flight::render('accueil', [
-        // mêmes clés que dans la route GET / : reservations, menus, message, type, saisie, dateJour
+        // mêmes cles que dans la route GET / : reservations, menus, message, type, saisie, dateJour
     ]);
 });
 
@@ -32,7 +32,7 @@ Flight::route('POST /annuler/@id', function (string $id) {
 });
 ```
 
-### PDO : requête préparée
+### PDO : requête preparee
 
 ```php
 $pdo = Database::connexion();
@@ -46,19 +46,19 @@ $stmt->execute([':id' => $id]);
 $ligne = $stmt->fetch();             // tableau, ou false si aucune ligne
 ```
 
-- `INSERT` et `UPDATE` : même principe, avec `execute([...])`. `$pdo->lastInsertId()` donne le numéro créé.
+- `INSERT` et `UPDATE` : même principe, avec `execute([...])`. `$pdo->lastInsertId()` donne le numero cree.
 - `SUM(colonne)` additionne, `COALESCE(SUM(colonne), 0)` donne 0 quand il n'y a aucune ligne.
 - Les dates `AAAA-MM-JJ` se comparent comme du texte : `'2026-03-10' <= '2026-03-12'` est vrai, en PHP comme en SQL.
 
 ### Dates en PHP
 
 ```php
-// Écart en jours entre deux dates (négatif si la seconde est avant la première)
+// ecart en jours entre deux dates (negatif si la seconde est avant la premiere)
 $a = new DateTime('2026-03-02');
 $b = new DateTime('2026-03-10');
 $ecart = (int) $a->diff($b)->format('%r%a');      // 8
 
-// Vérifier qu'une date existe vraiment
+// Verifier qu'une date existe vraiment
 $d = DateTime::createFromFormat('!Y-m-d', $texte);
 $valide = $d !== false && $d->format('Y-m-d') === $texte;   // 2026-02-30 : faux
 
@@ -70,30 +70,35 @@ $jour->modify('+1 day');                           // 2026-03-11
 ### Argent : entiers seulement
 
 ```php
-$dixPourCent = intdiv($montant * 10, 100);   // division entière : pas de virgule
+$dixPourCent = intdiv($montant * 10, 100);   // division entiere : pas de virgule
 ```
 
-Pour l'arrondi à la centaine supérieure, les résultats à obtenir sont : 4 950 → 5 000, 5 000 → 5 000, 5 001 → 5 100.
-Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis vérifiez-la sur ces trois valeurs.
+Pour l'arrondi a la centaine superieure, les resultats a obtenir sont : 4 950 → 5 000, 5 000 → 5 000, 5 001 → 5 100.
+Cherchez une methode avec `intdiv` ou avec `%` (le reste de la division), puis verifiez-la sur ces trois valeurs.
 
 ---
 
-## Nos décisions
+## Nos decisions
 
-(Écrivez ici les choix du binôme : où se trouve chaque règle, pourquoi, les difficultés.)
-
+(ecrivez ici les choix du binôme : où se trouve chaque regle, pourquoi, les difficultes.)
+toute les regle sont dans app.js eviter l'acces a la base avant la verification des informartions, 
 ---
 
-## Réponses aux questions de réflexion
+## Reponses aux questions de reflexion
 
 ### Niveau 1
 
-1. 
-2. 
-3. 
+1. Les controles du navigateur ne suffisent pas : ils peuvent etre modifies ou desactives. PHP doit aussi verifier les donnees avant l'enregistrement.
+
+2. R4 dans `app.js` compte seulement les reservations confirmees. Si une reservation annulee etait comptee, les places disponibles seraient faussees.
+
+3. L'ordre fixe evite plusieurs erreurs a la fois. Exemple : nom vide et periode de six jours. R1 s'affiche avant R2.
 
 ### Niveau 2
 
-1. 
-2. 
-3. 
+1. Les entiers evitent les erreurs des nombres a virgule. 
+
+
+2. Garder une reservation annulee conserve son historique : montant, periode, couverts, date d'annulation et remboursement.
+
+3. Donner la date du jour permet des tests fiables sans attendre ou modifier l'horloge du serveur.

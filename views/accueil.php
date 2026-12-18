@@ -101,6 +101,7 @@ $dateJour = $dateJour ?? '2026-03-02';
                     class="<?= $r['statut'] === 'annulee' ? 'annulee' : '' ?>"
                     data-statut="<?= $e($r['statut']) ?>"
                     data-couverts="<?= $e($r['couverts']) ?>"
+                    data-montant="<?= $e($r['montant']) ?>"
                     data-date-debut="<?= $e($r['date_debut']) ?>"
                     data-date-fin="<?= $e($r['date_fin']) ?>"
                 >
@@ -116,6 +117,7 @@ $dateJour = $dateJour ?? '2026-03-02';
                         <?php if ($r['statut'] === 'confirmee'): ?>
                             <form class="annuler" method="post" action="/annuler/<?= $e($r['id']) ?>">
                                 <input type="text" name="date_jour" value="<?= $e($dateJour) ?>" aria-label="Date du jour">
+                                <input type="hidden" name="remboursement" value="">
                                 <button type="submit">Annuler</button>
                             </form>
                         <?php endif; ?>

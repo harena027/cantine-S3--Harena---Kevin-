@@ -2,14 +2,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('form.reserver');
     if (!form) return;
 
-    // Récupère la valeur d'un champ nommé du formulaire.
     const lire = (name) => form.elements[name]?.value ?? '';
 
-    // R2 : vérifie le format AAAA-MM-JJ et transforme la chaîne en vraie date.
-    // Cette vérification évite notamment que 2026-02-30 soit accepté.
     function dateValide(valeur) {
-        // Le format doit être AAAA-MM-JJ : longueur 10,
-        // tirets aux positions 4 et 7.
         if (valeur.length !== 10 || valeur[4] !== '-' || valeur[7] !== '-') return null;
 
         const parties = valeur.split('-');
@@ -20,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
             parties[2].length !== 2
         ) return null;
 
-        // Chaque partie doit contenir uniquement des chiffres.
         const toutEstNumerique = parties.every((partie) =>
             partie.length > 0 && [...partie].every((caractere) =>
                 caractere >= '0' && caractere <= '9'
@@ -44,7 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return date;
     }
 
-    // Affiche un seul message d'erreur sous le titre de la page.
     function afficherErreur(message) {
         let zone = document.querySelector('.message.erreur');
         if (!zone) {
@@ -55,8 +48,6 @@ document.addEventListener('DOMContentLoaded', () => {
         zone.textContent = message;
     }
 
-    // R1 : vérifie le nom, les couverts entiers entre 1 et 50,
-    // puis le menu sélectionné dans la liste réelle du formulaire.
     function validerR1() {
         const client = lire('client').trim();
         const couvertsTexte = lire('couverts').trim();
@@ -64,8 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (client.length < 1 || client.length > 40) return false;
 
-        // Une chaîne de couverts est valide seulement si elle contient
-        // au moins un chiffre et aucun autre caractère.
         if (couvertsTexte.length === 0) return false;
         for (const caractere of couvertsTexte) {
             if (caractere < '0' || caractere > '9') return false;
@@ -79,8 +68,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return menuExiste;
     }
 
-    // R2 : les deux dates doivent exister, être dans le bon ordre,
-    // et former une période d'au maximum cinq jours inclus.
     function validerR2() {
         const debutTexte = lire('date_debut').trim();
         const finTexte = lire('date_fin').trim();
@@ -93,7 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return duree <= 5;
     }
 
-    // R3 : le premier jour doit être au moins deux jours après la date du jour.
     function validerR3() {
         const dateJour = dateValide(lire('date_jour').trim());
         const debut = dateValide(lire('date_debut').trim());
@@ -104,7 +90,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return debut >= debutMinimum;
     }
 
-    // R4 : la somme des réservations confirmées ne doit dépasser 120 par jour.
     function validerR4() {
         const debut = dateValide(lire('date_debut').trim());
         const fin = dateValide(lire('date_fin').trim());
@@ -127,7 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
-    // R5, R6 et R7 : calcul du montant avant l'envoi du formulaire.
     function calculerMontant() {
         const debut = dateValide(lire('date_debut').trim());
         const fin = dateValide(lire('date_fin').trim());
@@ -139,24 +123,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const jours = (fin.getTime() - debut.getTime()) / 86400000 + 1;
         const repas = couverts * jours;
 
-        // R5 : prix de base, puis majoration express de 10 % entre 2 et 4 jours.
         let montant = repas * prixMenu;
         const ecart = (debut.getTime() - dateJour.getTime()) / 86400000;
         if (ecart >= 2 && ecart <= 4) {
             montant += montant * 10 / 100;
         }
 
-        // R6 : remise de 10 % à partir de 100 repas.
         if (repas >= 100) {
             montant -= montant * 10 / 100;
         }
 
-        // R7 : arrondi à la centaine d'Ariary supérieure.
         return Math.ceil(montant / 100) * 100;
     }
 
-    // L'ordre est important : R1 est testé avant R2, puis R3 et R4.
-    // Dès qu'une règle échoue, preventDefault() bloque l'envoi.
     form.addEventListener('submit', (event) => {
         if (!validerR1()) {
             event.preventDefault();
@@ -191,5 +170,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
         form.elements.montant.value = String(montant);
         form.elements.montant_affiche.value = new Intl.NumberFormat('fr-FR').format(montant);
+    });
+
+    document.querySelectorAll('form.annuler').forEach((formAnnulation) => {
+        formAnnulation.addEventListener('submit', (event) => {
+            const dateJourTexte = formAnnulation.elements.date_jour?.value.trim() ?? '';
+            const dateJour = dateValide(dateJourTexte);
+            const ligne = formAnnulation.closest('tr');
+
+            if (!dateJour || !ligne || ligne.dataset.statut !== 'confirmee') {
+                event.preventDefault();
+                afficherErreur('Refusé — R8');
+                return;
+            }
+
+            const debut = dateValide(ligne.dataset.dateDebut);
+            if (!debut) {
+                event.preventDefault();
+                afficherErreur('Refusé — R8');
+                return;
+            }
+
+            const ecart = (debut.getTime() - dateJour.getTime()) / 86400000;
+            if (ecart < 0) {
+                event.preventDefault();
+                afficherErreur('Refusé — R8');
+                return;
+            }
+
+            const montant = Number(ligne.dataset.montant);
+            let pourcentage = 0;
+            if (ecart >= 7) {
+                pourcentage = 100;
+            } else if (ecart >= 3) {
+                pourcentage = 50;
+            }
+
+            const remboursement = Math.floor(montant * pourcentage / 100);
+
+            let champRemboursement = formAnnulation.elements.remboursement;
+            if (!champRemboursement) {
+                champRemboursement = document.createElement('input');
+                champRemboursement.type = 'hidden';
+                champRemboursement.name = 'remboursement';
+                formAnnulation.appendChild(champRemboursement);
+            }
+            champRemboursement.value = String(remboursement);
+        });
     });
 });

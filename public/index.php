@@ -19,7 +19,6 @@ $afficherPage = static function (PDO $pdo, ?string $message, string $type, array
     ]);
 };
 
-// Page d'accueil : formulaire de réservation et liste des réservations.
 Flight::route('GET /', function () use ($afficherPage) {
     $afficherPage(Database::connexion(), null, 'succes', [], '2026-03-02');
 });
@@ -29,7 +28,6 @@ Flight::route('GET /app.js', function () {
     readfile(__DIR__ . '/../views/app.js');
 });
 
-// Les validations et le calcul du montant sont faits dans app.js.
 Flight::route('POST /reserver', function () use ($afficherPage) {
     $data = Flight::request()->data->getData();
     $pdo = Database::connexion();
@@ -45,7 +43,7 @@ Flight::route('POST /reserver', function () use ($afficherPage) {
         $data['couverts'] ?? '',
         $data['date_debut'] ?? '',
         $data['date_fin'] ?? '',
-        $data['montant'] ?? '',
+        $data['montant'] ?? 0,
         $data['date_jour'] ?? '',
     ]);
 
@@ -57,4 +55,62 @@ Flight::route('POST /reserver', function () use ($afficherPage) {
         $data['date_jour'] ?? '2026-03-02'
     );
 });
+
+Flight::route('POST /annuler/@id', function ($id) use ($afficherPage) {
+    $pdo = Database::connexion();
+    $data = Flight::request()->data->getData();
+    $dateJourTexte = (string) ($data['date_jour'] ?? '');
+
+    $reservation = $pdo->prepare('SELECT * FROM reservations WHERE id = ?');
+    $reservation->execute([(int) $id]);
+    $row = $reservation->fetch();
+
+    if (!$row || $row['statut'] !== 'confirmee') {
+        $afficherPage($pdo, 'Refusé', 'erreur', [], $dateJourTexte ?: '2026-03-02');
+        return;
+    }
+
+    $debut = $row['date_debut'];
+    if ($dateJourTexte > (string) $row['date_debut']) {
+        $afficherPage($pdo, 'Refusé', 'erreur', [], $dateJourTexte);
+        return;
+    }
+
+    $remboursementTexte = (string) ($data['remboursement'] ?? '');
+    $remboursementNumerique = $remboursementTexte !== '';
+    for ($i = 0; $i < strlen($remboursementTexte); $i++) {
+        $caractere = $remboursementTexte[$i];
+        if ($caractere < '0' || $caractere > '9') {
+            $remboursementNumerique = false;
+            break;
+        }
+    }
+
+    $remboursement = $remboursementNumerique ? (int) $remboursementTexte : -1;
+
+    if (
+        !$remboursementNumerique ||
+        $remboursement < 0 ||
+        $remboursement > (int) $row['montant']
+    ) {
+        $afficherPage($pdo, 'Refusé', 'erreur', [], $dateJourTexte);
+        return;
+    }
+
+    $update = $pdo->prepare(
+        'UPDATE reservations
+         SET statut = "annulee", date_annulation = ?, remboursement = ?
+         WHERE id = ?'
+    );
+    $update->execute([$dateJourTexte, $remboursement, (int) $id]);
+
+    $afficherPage(
+        $pdo,
+        'Accepté — remboursement ' . number_format($remboursement, 0, ',', ' ') . ' Ar',
+        'succes',
+        [],
+        $dateJourTexte
+    );
+});
+
 Flight::start();
