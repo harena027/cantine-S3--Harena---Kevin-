@@ -15,7 +15,7 @@ CREATE TABLE reservations (
     couverts         INTEGER NOT NULL,   -- nombre de couverts PAR JOUR
     date_debut       TEXT    NOT NULL,
     date_fin         TEXT    NOT NULL,
-    montant          INTEGER NOT NULL,   -- montant à payer, en Ariary
+    montant          INTEGER NOT NULL DEFAULT 0,  -- montant à payer, en Ariary
     statut           TEXT    NOT NULL DEFAULT 'confirmee'
                      CHECK (statut IN ('confirmee', 'annulee')),
     date_reservation TEXT    NOT NULL,   -- date du jour au moment de la réservation

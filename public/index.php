@@ -23,5 +23,19 @@ Flight::route('GET /', function () {
 });
 
 // Vos routes sont à ajouter ici, avant Flight::start() (voir ENONCE.md).
+Flight::route('POST /reserver', function () {
+    $data = Flight::request()->data;
+    $pdo = Database::connexion();
+    $st=$pdo->prepare('INSERT INTO reservations (client, menu, couverts, date_debut, date_fin,date_reservation) VALUES (?, ?, ?, ?,?,?)');
+    $st->execute([
+        $data['client'],
+        $data['menu'],
+        $data['couverts'],
+        $data['date_debut'],
+        $data['date_fin'],
+        $data['date_jour']
+    ]);
+    Flight::redirect('/');
 
+});
 Flight::start();
