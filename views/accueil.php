@@ -95,7 +95,13 @@ $dateJour = $dateJour ?? '2026-03-02';
         </thead>
         <tbody>
             <?php foreach ($reservations as $r): ?>
-                <tr class="<?= $r['statut'] === 'annulee' ? 'annulee' : '' ?>">
+                <tr
+                    class="<?= $r['statut'] === 'annulee' ? 'annulee' : '' ?>"
+                    data-statut="<?= $e($r['statut']) ?>"
+                    data-couverts="<?= $e($r['couverts']) ?>"
+                    data-date-debut="<?= $e($r['date_debut']) ?>"
+                    data-date-fin="<?= $e($r['date_fin']) ?>"
+                >
                     <td><?= $e($r['id']) ?></td>
                     <td><?= $e($r['client']) ?></td>
                     <td><?= $e($r['menu']) ?></td>

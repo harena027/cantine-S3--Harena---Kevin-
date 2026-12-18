@@ -29,13 +29,13 @@ Flight::route('GET /app.js', function () {
 
 // Vos routes sont à ajouter ici, avant Flight::start() (voir ENONCE.md).
 Flight::route('POST /reserver', function () {
-    // Les valeurs reçues sont nettoyées ou converties avant les contrôles.
     $data = Flight::request()->data;
     $pdo = Database::connexion();
 
     $client = trim((string) ($data['client'] ?? ''));
-    $couvertsTexte = trim((string) ($data['couverts'] ?? ''));
+    $couverts = (int) ($data['couverts'] ?? 0);
     $menu = (string) ($data['menu'] ?? '');
+<<<<<<< HEAD
 
     // R1 · Saisies correctes : client, couverts et menu doivent être valides.
 
@@ -111,6 +111,10 @@ Flight::route('POST /reserver', function () {
     }
 
     // Les données sont maintenant acceptées par R1 puis R2.
+=======
+    $debutTexte = (string) ($data['date_debut'] ?? '');
+    $finTexte = (string) ($data['date_fin'] ?? '');
+>>>>>>> 43a18af (T3: validation R3 et R4)
     $st = $pdo->prepare('INSERT INTO reservations (client, menu, couverts, date_debut, date_fin, date_reservation) VALUES (?, ?, ?, ?, ?, ?)');
     $st->execute([$client, $menu, $couverts, $debutTexte, $finTexte, (string) ($data['date_jour'] ?? '')]);
     Flight::redirect('/');

@@ -93,7 +93,41 @@ document.addEventListener('DOMContentLoaded', () => {
         return duree <= 5;
     }
 
-    // L'ordre est important : R1 est testé avant R2.
+    // R3 : le premier jour doit être au moins deux jours après la date du jour.
+    function validerR3() {
+        const dateJour = dateValide(lire('date_jour').trim());
+        const debut = dateValide(lire('date_debut').trim());
+        if (!dateJour || !debut) return false;
+
+        const debutMinimum = new Date(dateJour);
+        debutMinimum.setUTCDate(debutMinimum.getUTCDate() + 2);
+        return debut >= debutMinimum;
+    }
+
+    // R4 : la somme des réservations confirmées ne doit dépasser 120 par jour.
+    function validerR4() {
+        const debut = dateValide(lire('date_debut').trim());
+        const fin = dateValide(lire('date_fin').trim());
+        const couverts = Number(lire('couverts').trim());
+        if (!debut || !fin || !Number.isInteger(couverts)) return false;
+
+        const reservations = Array.from(document.querySelectorAll('tbody tr[data-statut="confirmee"]'));
+        for (let jour = new Date(debut); jour <= fin; jour.setUTCDate(jour.getUTCDate() + 1)) {
+            const jourTexte = jour.toISOString().slice(0, 10);
+            const dejaReserves = reservations.reduce((total, ligne) => {
+                if (ligne.dataset.dateDebut <= jourTexte && ligne.dataset.dateFin >= jourTexte) {
+                    return total + Number(ligne.dataset.couverts);
+                }
+                return total;
+            }, 0);
+
+            if (dejaReserves + couverts > 120) return false;
+        }
+
+        return true;
+    }
+
+    // L'ordre est important : R1 est testé avant R2, puis R3 et R4.
     // Dès qu'une règle échoue, preventDefault() bloque l'envoi.
     form.addEventListener('submit', (event) => {
         if (!validerR1()) {
@@ -105,6 +139,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!validerR2()) {
             event.preventDefault();
             afficherErreur('Refusé — R2');
+            return;
+        }
+
+        if (!validerR3()) {
+            event.preventDefault();
+            afficherErreur('Refusé — R3');
+            return;
+        }
+
+        if (!validerR4()) {
+            event.preventDefault();
+            afficherErreur('Refusé — R4');
         }
     });
 });
